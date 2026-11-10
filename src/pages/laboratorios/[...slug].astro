@@ -1,0 +1,296 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { correoLabs, modulosLabs, nivelesLabs, ordenNivel } from "../../data/labs";
+
+export async function getStaticPaths() {
+  const labs = (await getCollection("labs", ({ data }) => !data.draft)).sort(
+    (a, b) => a.data.modulo - b.data.modulo || ordenNivel[a.data.nivel] - ordenNivel[b.data.nivel],
+  );
+  return labs.map((lab, i) => ({
+    params: { slug: lab.id },
+    props: { lab, antes: labs[i - 1], despues: labs[i + 1] },
+  }));
+}
+
+const { lab, antes, despues } = Astro.props;
+const d = lab.data;
+const { Content } = await render(lab);
+const asunto = encodeURIComponent(`Lab M${d.modulo} ${nivelesLabs[d.nivel]}: algo no me funcionó`);
+const cuerpo = encodeURIComponent(
+  `Lab: ${d.titulo}\nhttps://divelearn.cloud/laboratorios/${lab.id}/\n\nPaso número:\nQué esperaba ver:\nQué vi en mi consola:\n`,
+);
+---
+
+<Base title={`${d.titulo} · Lab M${d.modulo}`} description={`Laboratorio ${nivelesLabs[d.nivel].toLowerCase()} del módulo ${d.modulo} (${modulosLabs[d.modulo]}): ${d.tiempo}, ${d.costo}.`}>
+  <article class="wrap lab">
+    <a class="volver" href="/laboratorios/">← Laboratorios</a>
+    <p class="kicker">
+      Módulo {d.modulo} · {modulosLabs[d.modulo]} · {nivelesLabs[d.nivel]}
+      {d.beta && <span class="tag">Beta</span>}
+    </p>
+    <h1>{d.titulo}</h1>
+
+    <dl class="ficha">
+      <div><dt>Tiempo</dt><dd>{d.tiempo}</dd></div>
+      <div><dt>Costo si limpias</dt><dd>{d.costo}</dd></div>
+      <div><dt>Si lo olvidas prendido un mes</dt><dd>{d.olvidado_un_mes}</dd></div>
+      {d.creditos && <div><dt>Créditos que ganas</dt><dd>{d.creditos}</dd></div>}
+      <div class="ancho"><dt>Servicios</dt><dd>{d.servicios.join(" · ")}</dd></div>
+      <div class="ancho"><dt>Dominio del examen</dt><dd>{d.dominio_examen}</dd></div>
+    </dl>
+
+    <div class="acciones no-imprimir">
+      <button type="button" class="btn" data-pdf>Descargar PDF</button>
+      <a class="btn sec" href={`mailto:${correoLabs}?subject=${asunto}&body=${cuerpo}`}>¿Algo no te funcionó?</a>
+    </div>
+
+    <div class="cuerpo"><Content /></div>
+
+    <aside class="feedback no-imprimir">
+      <p>
+        <b>¿Lo hiciste?</b> Si un paso no coincide con tu consola o te costó más de lo que dice arriba, cuéntanos. Cada
+        aviso arregla el lab para quien viene detrás.
+      </p>
+      <a class="btn sec" href={`mailto:${correoLabs}?subject=${asunto}&body=${cuerpo}`}>Reportar algo</a>
+    </aside>
+
+    <p class="verificado">Revisado: {d.verificado}.</p>
+    <p class="solo-imprimir pie">Mar Ortiz · DiveLearn · divelearn.cloud/laboratorios/{lab.id}/</p>
+
+    <nav class="pasar no-imprimir" aria-label="Otros laboratorios">
+      {antes ? <a href={`/laboratorios/${antes.id}/`}>← M{antes.data.modulo} {nivelesLabs[antes.data.nivel]}</a> : <span />}
+      {despues && <a href={`/laboratorios/${despues.id}/`}>M{despues.data.modulo} {nivelesLabs[despues.data.nivel]} →</a>}
+    </nav>
+  </article>
+
+  <script>
+    // PDF: el navegador lo genera desde la misma página (estilos de impresión abajo). Una sola fuente: el .md.
+    document.querySelector("[data-pdf]")?.addEventListener("click", () => window.print());
+
+    // Preguntas tipo examen: la opción correcta viene marcada con ✅ en el .md. Se esconde hasta que el estudiante la pide.
+    const cuerpo = document.querySelector(".lab .cuerpo");
+    cuerpo?.querySelectorAll("li").forEach((li) => {
+      if (!li.textContent?.includes("✅")) return;
+      li.innerHTML = li.innerHTML.replace(/\s*✅/, "");
+      li.classList.add("correcta");
+      const ul = li.closest("ul");
+      if (!ul || ul.dataset.pregunta) return;
+      ul.dataset.pregunta = "1";
+      ul.classList.add("opciones", "oculta");
+      const porque = ul.nextElementSibling?.tagName === "P" ? ul.nextElementSibling : null;
+      porque?.classList.add("porque");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn sec ver no-imprimir";
+      b.textContent = "Ver respuesta";
+      b.addEventListener("click", () => {
+        ul.classList.remove("oculta");
+        b.remove();
+      });
+      ul.after(b);
+    });
+  </script>
+</Base>
+
+<style>
+  .lab {
+    max-width: 760px;
+    padding-top: 40px;
+    padding-bottom: 60px;
+  }
+  .volver {
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .kicker {
+    margin-top: 18px;
+    color: var(--deep);
+    font-weight: 700;
+  }
+  .tag {
+    display: inline-block;
+    background: var(--lime);
+    color: var(--ink);
+    font-size: 0.8rem;
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin-left: 6px;
+  }
+  h1 {
+    margin-top: 6px;
+    font-size: clamp(1.9rem, 5vw, 2.7rem);
+    color: var(--purple);
+  }
+  .ficha {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px 20px;
+    background: var(--lav-soft);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin: 20px 0;
+  }
+  .ficha .ancho {
+    grid-column: 1 / -1;
+  }
+  .ficha dt {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .ficha dd {
+    margin: 2px 0 0;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .lab :global(.btn) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 2px solid var(--purple);
+    background: var(--purple);
+    color: var(--white);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .lab :global(.btn.sec) {
+    background: var(--white);
+    color: var(--deep);
+  }
+  .cuerpo {
+    margin-top: 28px;
+    font-size: 1.06rem;
+  }
+  .cuerpo :global(h2) {
+    color: var(--purple);
+    margin-top: 1.6em;
+  }
+  .cuerpo :global(blockquote) {
+    margin: 10px 0;
+    padding: 10px 16px;
+    border-left: 4px solid var(--lime);
+    background: var(--lav-soft);
+    border-radius: 0 12px 12px 0;
+  }
+  .cuerpo :global(blockquote p) {
+    margin: 0;
+  }
+  .cuerpo :global(:not(pre) > code) {
+    overflow-wrap: anywhere;
+    background: var(--lav-soft);
+    padding: 1px 5px;
+    border-radius: 6px;
+  }
+  .cuerpo :global(pre) {
+    overflow-x: auto;
+    padding: 16px;
+    border-radius: 12px;
+  }
+  .cuerpo :global(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 1.2em 0;
+  }
+  .cuerpo :global(th),
+  .cuerpo :global(td) {
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .cuerpo :global(.opciones li.correcta) {
+    font-weight: 700;
+    color: var(--deep);
+  }
+  .cuerpo :global(.opciones li.correcta)::after {
+    content: "  ← correcta";
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .cuerpo :global(.opciones.oculta li.correcta) {
+    font-weight: inherit;
+    color: inherit;
+  }
+  .cuerpo :global(.opciones.oculta li.correcta)::after {
+    content: none;
+  }
+  .cuerpo :global(.opciones.oculta + .ver + .porque) {
+    display: none;
+  }
+  .cuerpo :global(.ver) {
+    margin-bottom: 8px;
+  }
+  .feedback {
+    margin-top: 40px;
+    padding: 18px 20px;
+    border: 2px dashed var(--lav);
+    border-radius: var(--radius);
+  }
+  .verificado {
+    margin-top: 24px;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .pasar {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 28px;
+    font-weight: 700;
+  }
+  .solo-imprimir {
+    display: none;
+  }
+
+  @media print {
+    :global(.top),
+    :global(.foot),
+    .volver,
+    .no-imprimir,
+    .cuerpo :global(.no-imprimir) {
+      display: none !important;
+    }
+    .solo-imprimir {
+      display: block;
+    }
+    .lab {
+      max-width: none;
+      padding: 0;
+    }
+    .cuerpo {
+      font-size: 11pt;
+    }
+    .cuerpo :global(h2) {
+      break-after: avoid;
+    }
+    .cuerpo :global(li),
+    .cuerpo :global(blockquote) {
+      break-inside: avoid;
+    }
+    /* En papel van todas las respuestas, como hoja de estudio. */
+    .cuerpo :global(.opciones.oculta li.correcta) {
+      font-weight: 700;
+    }
+    .cuerpo :global(.opciones.oculta li.correcta)::after {
+      content: "  ← correcta";
+    }
+    .cuerpo :global(.opciones.oculta + .ver + .porque) {
+      display: block;
+    }
+    .pie {
+      margin-top: 16px;
+      color: var(--purple);
+      font-weight: 700;
+    }
+  }
+</style>
