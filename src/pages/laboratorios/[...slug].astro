@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import { correoLabs, modulosLabs, nivelesLabs, ordenNivel } from "../../data/labs";
+import { aguaLabs, correoLabs, lugaresLabs, modulosLabs, nivelesLabs, ordenNivel } from "../../data/labs";
 
 export async function getStaticPaths() {
   const labs = (await getCollection("labs", ({ data }) => !data.draft)).sort(
@@ -23,13 +23,20 @@ const cuerpo = encodeURIComponent(
 ---
 
 <Base title={`${d.titulo} · Lab M${d.modulo}`} description={`Laboratorio ${nivelesLabs[d.nivel].toLowerCase()} del módulo ${d.modulo} (${modulosLabs[d.modulo]}): ${d.tiempo}, ${d.costo}.`}>
-  <article class="wrap lab">
+  <div class="agua" style={`--agua:${aguaLabs(d.modulo)}`}>
+  <header class="wrap llegada">
     <a class="volver" href="/laboratorios/">← Laboratorios</a>
-    <p class="kicker">
-      Módulo {d.modulo} · {modulosLabs[d.modulo]} · {nivelesLabs[d.nivel]}
-      {d.beta && <span class="tag">Beta</span>}
-    </p>
-    <h1>{d.titulo}</h1>
+    <img class="lugar" src={`/img/navegando/lugar-m${String(d.modulo).padStart(2, "0")}.webp`} alt={lugaresLabs[d.modulo]} width="1024" height="572" />
+    <div class="tinta">
+      <p class="kicker">
+        Puerto {String(d.modulo).padStart(2, "0")} · {lugaresLabs[d.modulo]} · {nivelesLabs[d.nivel]}
+        {d.beta && <span class="tag">Beta</span>}
+      </p>
+      <h1>{d.titulo}</h1>
+    </div>
+  </header>
+  </div>
+  <article class="wrap lab">
 
     <dl class="ficha">
       <div><dt>Tiempo</dt><dd>{d.tiempo}</dd></div>
@@ -94,6 +101,80 @@ const cuerpo = encodeURIComponent(
 </Base>
 
 <style>
+  /* Estética "El océano de AWS" (curso Navegando en AWS): llegas al puerto del módulo. */
+  .agua {
+    --tinta: #1f1d5c;
+    --crema: #fbf6ea;
+    background: linear-gradient(var(--agua), color-mix(in srgb, var(--agua) 35%, #f7f8ff));
+    padding: 28px 0 40px;
+  }
+  .llegada {
+    position: relative;
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    align-items: center;
+    gap: 24px;
+  }
+  .llegada .volver {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 2px solid var(--tinta);
+    color: var(--tinta);
+  }
+  .llegada .lugar {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 22px 22px rgba(31, 29, 92, 0.35));
+  }
+  .llegada .tinta {
+    position: relative;
+    padding: 46px 52px 40px;
+    background: var(--tinta);
+    color: #fbf6ea;
+    border-radius: 42% 46% 40% 44% / 34% 38% 36% 40%;
+  }
+  .llegada .tinta::after {
+    content: "";
+    position: absolute;
+    left: -14px;
+    bottom: 24%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--tinta);
+    box-shadow: -22px 12px 0 -4px var(--tinta);
+  }
+  .llegada .kicker {
+    margin: 0;
+    color: var(--lime);
+    font-size: 0.85rem;
+  }
+  .llegada h1 {
+    margin: 8px 0 0;
+    color: #fff;
+    font-size: clamp(1.7rem, 3.6vw, 2.5rem);
+    line-height: 1.08;
+  }
+  @media (max-width: 760px) {
+    .llegada {
+      grid-template-columns: 1fr;
+      padding-top: 34px;
+    }
+    .llegada .tinta {
+      border-radius: 32px;
+      padding: 30px 26px;
+    }
+    .llegada .tinta::after {
+      left: 24%;
+      bottom: auto;
+      top: -14px;
+      box-shadow: -14px -20px 0 -4px var(--tinta);
+    }
+  }
   .lab {
     max-width: 760px;
     padding-top: 40px;
@@ -123,6 +204,9 @@ const cuerpo = encodeURIComponent(
     color: var(--purple);
   }
   .ficha {
+    border: 2px solid #1f1d5c;
+    box-shadow: 5px 5px 0 #1f1d5c;
+    background: #fbf6ea !important;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 12px 20px;
@@ -149,6 +233,10 @@ const cuerpo = encodeURIComponent(
     gap: 10px;
   }
   .lab :global(.btn) {
+    border-color: #1f1d5c !important;
+    box-shadow: 0 3px 0 #1f1d5c;
+    background: var(--lime) !important;
+    color: #1f1d5c !important;
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -232,6 +320,7 @@ const cuerpo = encodeURIComponent(
     margin-bottom: 8px;
   }
   .feedback {
+    background: #fbf6ea;
     margin-top: 40px;
     padding: 18px 20px;
     border: 2px dashed var(--lav);

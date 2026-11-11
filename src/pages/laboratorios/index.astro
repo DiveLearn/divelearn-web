@@ -1,7 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import { modulosLabs, nivelesLabs, ordenNivel } from "../../data/labs";
+import { aguaLabs, lugaresLabs, modulosLabs, nivelesLabs, ordenNivel } from "../../data/labs";
 
 const labs = (await getCollection("labs", ({ data }) => !data.draft)).sort(
   (a, b) => a.data.modulo - b.data.modulo || ordenNivel[a.data.nivel] - ordenNivel[b.data.nivel],
@@ -30,9 +30,13 @@ const modulos = [...new Set(labs.map((l) => l.data.modulo))];
 
     {
       modulos.map((m) => (
-        <section class="mod">
+        <section class="mod" style={`--agua:${aguaLabs(m)}`}>
           <h2>
-            <span class="num">Módulo {m}</span> {modulosLabs[m]}
+            <img class="lugar" src={`/img/navegando/lugar-m${String(m).padStart(2, "0")}.webp`} alt="" width="1024" height="572" loading="lazy" />
+            <span>
+              <span class="num">Puerto {String(m).padStart(2, "0")} · {lugaresLabs[m]}</span>
+              {modulosLabs[m]}
+            </span>
           </h2>
           <ul class="tarjetas">
             {labs
@@ -88,13 +92,34 @@ const modulos = [...new Set(labs.map((l) => l.data.modulo))];
   .mod {
     margin-top: 40px;
   }
+  .mod {
+    padding: 22px 22px 26px;
+    border-radius: 28px;
+    background: linear-gradient(color-mix(in srgb, var(--agua) 45%, #fff), #fff 70%);
+    border: 2px solid #1f1d5c;
+    box-shadow: 5px 5px 0 #1f1d5c;
+  }
   .mod h2 {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 0;
     color: var(--ink);
     font-size: 1.4rem;
   }
+  .mod h2 .lugar {
+    width: 140px;
+    height: auto;
+    flex: none;
+    filter: drop-shadow(0 8px 8px rgba(31, 29, 92, 0.3));
+  }
+  .mod h2 > span {
+    display: flex;
+    flex-direction: column;
+  }
   .num {
-    color: var(--purple);
-    margin-right: 6px;
+    color: var(--deep);
+    font-size: 0.85rem;
   }
   .tarjetas {
     list-style: none;
@@ -104,6 +129,8 @@ const modulos = [...new Set(labs.map((l) => l.data.modulo))];
     gap: 16px;
   }
   .tarjetas a {
+    border-color: #1f1d5c !important;
+    background: #fbf6ea !important;
     display: flex;
     flex-direction: column;
     gap: 8px;
