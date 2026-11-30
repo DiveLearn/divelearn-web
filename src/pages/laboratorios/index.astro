@@ -1,0 +1,159 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { aguaLabs, lugaresLabs, modulosLabs, nivelesLabs, ordenNivel } from "../../data/labs";
+
+const labs = (await getCollection("labs", ({ data }) => !data.draft)).sort(
+  (a, b) => a.data.modulo - b.data.modulo || ordenNivel[a.data.nivel] - ordenNivel[b.data.nivel],
+);
+const modulos = [...new Set(labs.map((l) => l.data.modulo))];
+---
+
+<Base
+  title="Laboratorios en AWS real"
+  description="Guías paso a paso para practicar en tu propia cuenta de AWS, con costo, tiempo y limpieza en cada una. Preparan para el examen Cloud Practitioner (CLF-C02)."
+>
+  <div class="wrap labs">
+    <h1>Laboratorios en AWS real</h1>
+    <p class="lead">
+      Guías para hacer con tus manos en tu propia cuenta. Cada una te dice cuánto cuesta, cuánto tarda, qué borrar al
+      final y cómo lo pregunta el examen Cloud Practitioner.
+    </p>
+    <p class="aviso">
+      <b>Antes del primero:</b> <a href="/recursos/crea-tu-cuenta-aws/">crea tu cuenta con créditos y ponle presupuesto</a>.
+      Lo que se olvida prendido es lo único que cobra.
+    </p>
+    <p class="aviso beta">
+      <span class="tag">Beta</span> Los estamos publicando por módulos. Si un paso no coincide con tu consola, avísanos
+      desde el botón que trae cada lab: así se mejoran para todos.
+    </p>
+
+    {
+      modulos.map((m) => (
+        <section class="mod" style={`--agua:${aguaLabs(m)}`}>
+          <h2>
+            <img class="lugar" src={`/img/navegando/lugar-m${String(m).padStart(2, "0")}.webp`} alt="" width="1024" height="572" loading="lazy" />
+            <span>
+              <span class="num">Puerto {String(m).padStart(2, "0")} · {lugaresLabs[m]}</span>
+              {modulosLabs[m]}
+            </span>
+          </h2>
+          <ul class="tarjetas">
+            {labs
+              .filter((l) => l.data.modulo === m)
+              .map((l) => (
+                <li>
+                  <a href={`/laboratorios/${l.id}/`}>
+                    <span class="nivel">{nivelesLabs[l.data.nivel]}</span>
+                    <strong>{l.data.titulo}</strong>
+                    <span class="meta">
+                      {l.data.tiempo} · {l.data.costo}
+                    </span>
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+</Base>
+
+<style>
+  .labs {
+    max-width: 920px;
+    padding-top: 40px;
+    padding-bottom: 60px;
+  }
+  h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    color: var(--purple);
+  }
+  .lead {
+    font-size: 1.12rem;
+    max-width: 680px;
+  }
+  .aviso {
+    background: var(--lav-soft);
+    border-radius: 12px;
+    padding: 12px 16px;
+    max-width: 680px;
+  }
+  .tag {
+    display: inline-block;
+    background: var(--lime);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.8rem;
+    border-radius: 999px;
+    padding: 2px 10px;
+    margin-right: 6px;
+  }
+  .mod {
+    margin-top: 40px;
+  }
+  .mod {
+    padding: 22px 22px 26px;
+    border-radius: 28px;
+    background: linear-gradient(color-mix(in srgb, var(--agua) 45%, #fff), #fff 70%);
+    border: 2px solid #1f1d5c;
+    box-shadow: 5px 5px 0 #1f1d5c;
+  }
+  .mod h2 {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 0;
+    color: var(--ink);
+    font-size: 1.4rem;
+  }
+  .mod h2 .lugar {
+    width: 140px;
+    height: auto;
+    flex: none;
+    filter: drop-shadow(0 8px 8px rgba(31, 29, 92, 0.3));
+  }
+  .mod h2 > span {
+    display: flex;
+    flex-direction: column;
+  }
+  .num {
+    color: var(--deep);
+    font-size: 0.85rem;
+  }
+  .tarjetas {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 16px;
+  }
+  .tarjetas a {
+    border-color: #1f1d5c !important;
+    background: #fbf6ea !important;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    padding: 18px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius);
+    text-decoration: none;
+    color: var(--ink);
+    background: var(--white);
+  }
+  .tarjetas a:hover,
+  .tarjetas a:focus-visible {
+    border-color: var(--purple);
+  }
+  .nivel {
+    color: var(--deep);
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 0.92rem;
+    margin-top: auto;
+  }
+</style>
